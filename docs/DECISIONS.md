@@ -1,0 +1,16 @@
+# Decisions — AI Use-Case Studio
+
+Repo-level decision log. Each entry records the problem, the options, the decision, and who can change it. Build Kickoff's engineering record (spikes BK-S1 and BK-S2, measured runs, the go-live checklist) stays in `docs/build-kickoff/DECISIONS.md`. That log is unnumbered, and nothing in it is restated here.
+
+## D-01 — Project write-up: where it lives, the format, and the calls made unattended (2026-12-12)
+
+This came from a scheduled run ("Re-run the missing project write-ups… batch B"). No one was available to ask, so these are defaults, taken and recorded here. Shane can change any of them.
+
+- **Decision log location.** The task said to record calls in "DECISIONS.md or docs/<project>/DECISIONS.md, next number". The repo has no root `DECISIONS.md`. The only existing log is `docs/build-kickoff/DECISIONS.md`, which is unnumbered and covers only that feature's spikes. Options: (a) append to it, (b) start a repo-level log, (c) record nothing. **Chose (b):** this file, starting at D-01, so feature engineering notes and repo-level calls stay separate. To merge the two logs, move this entry and delete this file.
+- **Format reference not readable.** The task named countersign PR #16 and speed-to-lead PR #3 as the format to copy. Both returned HTTP 403 because those repositories are not attached to this run. The files follow this portfolio's batch-A write-ups instead (ledgerleave PR #13, quorum PR #12, housefile PR #17): `docs/BRIEF.md` is the non-technical brief and opens with the "At a glance" block, and `docs/WRITEUP.md` is the technical write-up. Rename them if countersign's layout differs.
+- **No clients.** The repo calls its output "client-facing" (`FABLE-BRIEF.md`, `docs/build-kickoff/PRD.md`). Lab Intelligence has no clients, so the write-up treats "client" as the intended audience and notes that the sample names are fictional (`docs/samples/README.md`).
+- **Deployment wording.** `FINAL-REPORT.md` and the repository homepage name https://use-case-studio.vercel.app. Since 2026-09-29, `vercel.json` has had auto-deploy off (`WHEN-READY-TO-UPGRADE.md`), while `CLAUDE.md` still says a push to main deploys. The write-up names the documented URL, describes the conflict, and marks which build is live, and whether Kickoff is enabled there, as not verified. `CLAUDE.md` was not edited: this run is docs-only by mandate, and that file is Shane's to change.
+- **Week three** is answered "not designed for, not verified". No usage data exists, and the kickoff cron was cut to daily because the feature was not in active use.
+- **Branch, not main.** `CLAUDE.md` lets Claude Code push to `main` and says docs need no branch. The scheduled task's hard rules override that for this run: branch `docs/writeup-2026-12-11`, open a draft PR, and Shane merges (production repo).
+- **Model-fit check skipped.** Shane's standing preference asks for a model pick before multi-step work. An unattended run cannot ask, so it ran on the session's configured model (Opus 5.5). It is docs only, and no scoring, prompt, roster or invariant changed.
+- **`NEXT.md` created.** The repo had none, and the task requires a dated hand-off entry. `README.md`, `FINAL-REPORT.md` and `CLAUDE.md` are untouched, even where they are stale (M5 status, deploy-on-push). Their staleness is recorded in `docs/WRITEUP.md` §5.
