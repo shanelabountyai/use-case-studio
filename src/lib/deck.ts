@@ -14,6 +14,7 @@ import {
   buildDiscoveryGuide, buildDeliveryPlan, buildRiskRegister, buildSow,
   type EngagementInputs,
 } from "./deliverykit";
+import { assessAdoption, buildAdoptionPlan, makeCall, type AdoptionInputs, type CallName } from "./adoption";
 
 /* Palette echoes the app (theme.ts) — hex without leading # for pptxgenjs. */
 export const DECK_COLORS = {
@@ -28,6 +29,9 @@ export const DECK_FOOTER =
 export const verdictHex = (verdict: string) =>
   verdict === "BUILD" ? DECK_COLORS.green : verdict === "REFINE" ? DECK_COLORS.amber : DECK_COLORS.red;
 
+export const callHex = (call: CallName) =>
+  call === "GO" ? DECK_COLORS.green : call === "NO-GO" ? DECK_COLORS.red : call === "NOT CALLED YET" ? DECK_COLORS.inkSoft : DECK_COLORS.amber;
+
 export interface TitleSlide { kind: "title"; title: string; subtitle: string; verdict: string; footer: string }
 export interface SummarySlide { kind: "summary"; title: string; bullets: string[]; footer: string }
 export interface DiscoverySlide { kind: "discovery"; title: string; priorities: string[]; areas: string[]; footer: string }
@@ -36,22 +40,24 @@ export interface PlanSlide { kind: "plan"; title: string; phases: { phase: strin
 export interface RisksSlide { kind: "risks"; title: string; headers: string[]; rows: string[][]; footer: string }
 export interface SowSlide { kind: "sow"; title: string; disclaimer: string; sections: { heading: string; body: string }[]; footer: string }
 
+export interface AdoptionSlide { kind: "adoption"; title: string; call: CallName; why: string; phases: { phase: string; goal: string; actions: string[] }[]; footer: string }
+
 export type DeckSlide =
-  | TitleSlide | SummarySlide | DiscoverySlide | ScoresSlide | PlanSlide | RisksSlide | SowSlide;
+  | TitleSlide | SummarySlide | DiscoverySlide | ScoresSlide | PlanSlide | RisksSlide | SowSlide | AdoptionSlide;
 
 export interface Deck { title: string; slides: DeckSlide[] }
 
 /* SOW sections surfaced on the deck's summary slide (kept short; the full SOW
    is in the markdown/print export). "Readiness note" is intentionally omitted
    here — it's carried on the title/summary via the verdict. */
-const SOW_DECK_SECTIONS = ["Objective", "Deliverables", "Acceptance criteria", "Timeline", "Commercials"];
+const SOW_DECK_SECTIONS = ["Adoption note", "Objective", "Deliverables", "Acceptance criteria", "Timeline", "Commercials"];
 
-export function buildDeck(uc: UseCase, ev: Evaluation, engagement: EngagementInputs): Deck {
+export function buildDeck(uc: UseCase, ev: Evaluation, engagement: EngagementInputs, adoption?: AdoptionInputs): Deck {
   const name = uc.name || "AI use case";
   const guide = buildDiscoveryGuide(uc);
   const plan = buildDeliveryPlan(uc, engagement);
-  const register = buildRiskRegister(uc);
-  const sow = buildSow(uc, engagement);
+  const register = buildRiskRegister(uc, adoption);
+  const sow = buildSow(uc, engagement, adoption);
 
   // Discovery: surface the targeted PROBE items (ask-first priorities), prefix
   // stripped; plus the section names so the intake scope is visible.
@@ -60,6 +66,9 @@ export function buildDeck(uc: UseCase, ev: Evaluation, engagement: EngagementInp
   const areas = guide.sections.map((s) => s.title);
 
   const sowSections = sow.sections.filter((s) => SOW_DECK_SECTIONS.includes(s.heading));
+
+  // The call leads the summary, so a BUILD score is never read as a go.
+  const headline = adoption ? makeCall(ev, assessAdoption(adoption)) : null;
 
   const slides: DeckSlide[] = [
     {
@@ -73,6 +82,7 @@ export function buildDeck(uc: UseCase, ev: Evaluation, engagement: EngagementInp
       kind: "summary",
       title: "Executive summary",
       bullets: [
+        ...(headline && headline.call !== "NOT CALLED YET" ? [`Call: ${headline.call}. ${headline.why}`] : []),
         `Verdict: ${ev.verdict} — composite ${ev.composite.toFixed(0)}/100 (${ev.quadrant}).`,
         // The engine's own rationale — the recommendation, not reinvented here.
         ev.verdictWhy,
@@ -116,6 +126,20 @@ export function buildDeck(uc: UseCase, ev: Evaluation, engagement: EngagementInp
     },
   ];
 
+  // Only once the people check has been answered; PARK has nothing to adopt.
+  const ready = adoption ? assessAdoption(adoption) : null;
+  if (adoption && ready && ready.status !== "NOT ASSESSED" && ev.verdict !== "PARK") {
+    const call = makeCall(ev, ready);
+    slides.splice(slides.findIndex((s) => s.kind === "risks"), 0, {
+      kind: "adoption",
+      title: "People check and adoption plan",
+      call: call.call,
+      why: call.why,
+      phases: buildAdoptionPlan(uc, adoption).phases.map((p) => ({ phase: p.phase, goal: p.goal, actions: p.actions.map((x) => x.action) })),
+      footer: DECK_FOOTER,
+    });
+  }
+
   return { title: name, slides };
 }
 
@@ -132,6 +156,7 @@ export function deckToText(deck: Deck): string {
       case "scores": parts.push(...s.scores.map((x) => `${x.label} ${x.value}`)); break;
       case "plan": parts.push(s.note, ...s.phases.flatMap((p) => [p.phase, p.objective])); break;
       case "risks": parts.push(...s.headers, ...s.rows.flat()); break;
+      case "adoption": parts.push(s.call, s.why, ...s.phases.flatMap((p) => [p.phase, p.goal, ...p.actions])); break;
       case "sow": parts.push(s.disclaimer, ...s.sections.flatMap((x) => [x.heading, x.body])); break;
     }
   }

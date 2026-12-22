@@ -1,5 +1,5 @@
 import pptxgen from "pptxgenjs";
-import { DECK_COLORS as C, DECK_FOOTER, verdictHex, type Deck, type DeckSlide } from "./deck";
+import { DECK_COLORS as C, DECK_FOOTER, callHex, verdictHex, type Deck, type DeckSlide } from "./deck";
 
 /* Renders the pure Deck model (deck.ts) into a pptxgenjs presentation.
    Imports pptxgenjs, so this module is loaded lazily (dynamic import) from the
@@ -72,6 +72,21 @@ function renderSlide(pptx: Pptx, s: DeckSlide) {
       slide.addText(col(s.phases.slice(3)), { x: 6.8, y: 1.45, w: 5.9, h: 4.6, valign: "top" });
       // Note carries the v7-confirm line + CPMAI trademark/independence disclaimer.
       slide.addText(s.note, { x: 0.6, y: 6.2, w: 12.2, h: 0.6, fontSize: 8, italic: true, color: C.inkSoft, fontFace: MONO, valign: "top" });
+      break;
+    }
+    case "adoption": {
+      header(slide, s.title);
+      slide.addText(s.call, { x: 0.6, y: 1.4, w: 3.1, h: 0.6, fontSize: 14, bold: true, color: "FFFFFF", fill: { color: callHex(s.call) }, align: "center", valign: "middle", fontFace: MONO });
+      slide.addText(s.why, { x: 3.9, y: 1.35, w: 8.8, h: 0.7, fontSize: 13, color: C.ink, fontFace: SANS, valign: "middle" });
+      const w = 2.9, gap = 0.17;
+      s.phases.forEach((p, i) => slide.addText(
+        [
+          { text: p.phase, options: { bold: true, color: C.blue, fontSize: 13, breakLine: true, fontFace: SANS } },
+          { text: p.goal, options: { italic: true, color: C.inkSoft, fontSize: 10, breakLine: true, paraSpaceAfter: 6, fontFace: SANS } },
+          ...p.actions.map((t) => ({ text: t, options: { bullet: { indent: 10 }, color: C.ink, fontSize: 10, breakLine: true, paraSpaceAfter: 4, fontFace: SANS } })),
+        ],
+        { x: 0.6 + i * (w + gap), y: 2.25, w, h: 4.55, valign: "top", margin: 6, fill: { color: C.surface }, line: { color: C.line, width: 0.75 } },
+      ));
       break;
     }
     case "risks": {

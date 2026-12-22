@@ -15,6 +15,9 @@ import {
   type UseCase, type LibraryRecord, type Verdict,
   evaluate, recArchitecture, recDataAccess, recTesting, optLabel,
 } from "./engine";
+import {
+  adoptionToMarkdown, assessAdoption, makeCall, type AdoptionInputs,
+} from "./adoption";
 
 /* --------------------- engagement inputs -------------------- */
 
@@ -137,7 +140,8 @@ function commercialsBody(eng: EngagementInputs): string {
   return `${model}. [Amount and payment schedule to be completed.]`;
 }
 
-export function buildSow(uc: UseCase, eng: EngagementInputs): Sow {
+/** `adoption` is optional: without an answered people check the SOW is unchanged. */
+export function buildSow(uc: UseCase, eng: EngagementInputs, adoption?: AdoptionInputs): Sow {
   const ev = evaluate(uc);
   const arch = recArchitecture(uc);
   const test = recTesting(uc);
@@ -156,6 +160,16 @@ export function buildSow(uc: UseCase, eng: EngagementInputs): Sow {
     { heading: "Commercials", body: commercialsBody(eng) },
     { heading: "Governance", body: "Weekly checkpoint with the sponsor; decisions and scope changes logged; a pre-agreed rollback trigger governs any move toward production." },
   ];
+  if (ev.verdict === "BUILD" && adoption) {
+    const ready = assessAdoption(adoption);
+    const call = makeCall(ev, ready);
+    if (ready.status !== "NOT ASSESSED" && call.call !== "GO")
+      sections.unshift({ heading: "Adoption note", body: [
+        `Call: ${call.call}. ${call.why}`,
+        call.blocking.length ? `Do not sign until these are settled: ${call.blocking.join(" ")}` : "",
+        call.open.length ? `Settle before the pilot starts: ${call.open.join(" ")}` : "",
+      ].filter(Boolean).join(" ") });
+  }
   if (ev.verdict !== "BUILD") {
     sections.unshift({ heading: "Readiness note", body: `The evaluation returned ${ev.verdict}, not BUILD (${ev.verdictWhy}) This SOW should be treated as conditional until the flagged issues are resolved.` });
   }
@@ -225,7 +239,7 @@ export function buildDeliveryPlan(uc: UseCase, _eng: EngagementInputs): Delivery
 export interface Risk { id: string; risk: string; category: string; likelihood: "Low" | "Medium" | "High"; impact: "Low" | "Medium" | "High"; mitigation: string; owner: string; }
 export interface RiskRegister { risks: Risk[]; }
 
-export function buildRiskRegister(uc: UseCase): RiskRegister {
+export function buildRiskRegister(uc: UseCase, adoption?: AdoptionInputs): RiskRegister {
   const ev = evaluate(uc);
   const risks: Risk[] = [];
   let n = 1;
@@ -244,7 +258,16 @@ export function buildRiskRegister(uc: UseCase): RiskRegister {
   if (uc.taskVolume === "high" && (uc.latency === "interactive" || uc.latency === "realtime"))
     add({ risk: "Performance or cost does not hold at production volume", category: "Delivery", likelihood: "Medium", impact: "Medium", mitigation: "Load-test at target volume during Evaluation; model per-unit economics before rollout.", owner: "Practitioner" });
   // Always-present baseline risks
-  add({ risk: "Low user adoption — the tool works but people don't change how they work", category: "Adoption", likelihood: "Medium", impact: "High", mitigation: "Identify who must change behavior in discovery; involve them in the pilot; measure adoption, not just accuracy.", owner: "Sponsor" });
+  // The people check sharpens this row when it has been answered. A blocker
+  // raises the likelihood; a clean check never lowers it below the baseline.
+  const ready = adoption && ev.verdict !== "PARK" ? assessAdoption(adoption) : null;
+  const open = ready ? [...ready.blockers, ...ready.gaps] : [];
+  add({
+    risk: "Low user adoption — the tool works but people don't change how they work", category: "Adoption",
+    likelihood: ready?.status === "BLOCKED" ? "High" : "Medium", impact: "High",
+    mitigation: open.length ? open.map((f) => f.fix).join(" ") : "Identify who must change behavior in discovery; involve them in the pilot; measure adoption, not just accuracy.",
+    owner: "Sponsor",
+  });
   add({ risk: "Underlying model or vendor changes shift behavior", category: "Delivery", likelihood: "Low", impact: "Medium", mitigation: "Pin versions; keep the golden set as a regression suite; re-run on any model change.", owner: "Practitioner" });
 
   if (ev.verdict === "PARK")
@@ -257,12 +280,12 @@ export function buildRiskRegister(uc: UseCase): RiskRegister {
 
 const likImp = (r: Risk) => `${r.likelihood}/${r.impact}`;
 
-export function deliveryKitToMarkdown(uc: UseCase, eng: EngagementInputs): string {
+export function deliveryKitToMarkdown(uc: UseCase, eng: EngagementInputs, adoption?: AdoptionInputs): string {
   const ev = evaluate(uc);
   const guide = buildDiscoveryGuide(uc);
-  const sow = buildSow(uc, eng);
+  const sow = buildSow(uc, eng, adoption);
   const plan = buildDeliveryPlan(uc, eng);
-  const reg = buildRiskRegister(uc);
+  const reg = buildRiskRegister(uc, adoption);
 
   const out: string[] = [];
   out.push(`# Delivery kit — ${uc.name || "AI use case"}`);
@@ -298,6 +321,10 @@ export function deliveryKitToMarkdown(uc: UseCase, eng: EngagementInputs): strin
   out.push("| --- | --- | --- | --- | --- | --- |");
   reg.risks.forEach((r) => out.push(`| ${r.id} | ${r.risk} | ${r.category} | ${likImp(r)} | ${r.mitigation} | ${r.owner} |`));
   out.push("");
+  if (adoption) {
+    out.push("## 5. People check and adoption plan");
+    out.push(adoptionToMarkdown(uc, ev, adoption));
+  }
   out.push("---");
   out.push("*Generated by AI Use-Case Studio — delivery kit. Heuristic starting points, not guarantees. The SOW is a draft, not legal advice.*");
 

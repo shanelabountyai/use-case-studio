@@ -6,15 +6,18 @@ import { Flag, PanelShell } from "./atoms";
 import { Matrix } from "./Matrix";
 import { VerdictCard } from "./panels";
 
-export function EvaluateStage({ uc, ev, setScore, setWeight, setThreshold, currentId, onSave, onNext }: {
+export function EvaluateStage({ uc, ev, setScore, setWeight, setThreshold, currentId, onSave, onNext, nextLabel = "RECOMMEND →", children }: {
   uc: UseCase;
   ev: Evaluation;
   setScore: (k: DimKey, v: number) => void;
   setWeight: (k: DimKey, v: number) => void;
   setThreshold: (k: "build" | "refine", v: number) => void;
   currentId: string | null;
-  onSave: () => void;
+  onSave?: () => void;
   onNext: () => void;
+  nextLabel?: string;
+  /** Rendered under the score, above the next button (the people check). */
+  children?: React.ReactNode;
 }) {
   const wTotal = DIMS.reduce((s, d) => s + (Number(uc.weights[d.key]) || 0), 0);
   const T = uc.thresholds || { build: 70, refine: 45 };
@@ -69,7 +72,8 @@ export function EvaluateStage({ uc, ev, setScore, setWeight, setThreshold, curre
           </PanelShell>
         </div>
       </div>
-      <div className="flex justify-end"><button onClick={onNext} style={btn(C.blue, "#fff")}>RECOMMEND →</button></div>
+      {children}
+      <div className="flex justify-end"><button onClick={onNext} style={btn(C.blue, "#fff")}>{nextLabel}</button></div>
     </div>
   );
 }
