@@ -1,10 +1,11 @@
 "use client";
 
-import type { UseCase } from "@/lib/engine";
+import { evaluate, type UseCase } from "@/lib/engine";
 import {
   buildDiscoveryGuide, buildSow, buildDeliveryPlan, buildRiskRegister,
   type EngagementInputs, type Risk,
 } from "@/lib/deliverykit";
+import { assessAdoption, buildAdoptionPlan, type AdoptionInputs } from "@/lib/adoption";
 import { C, MONO } from "../theme";
 import { Eyebrow, PanelShell } from "./atoms";
 
@@ -51,8 +52,8 @@ function DiscoveryGuideSection({ uc }: { uc: UseCase }) {
   );
 }
 
-function SowSection({ uc, engagement }: { uc: UseCase; engagement: EngagementInputs }) {
-  const sow = buildSow(uc, engagement);
+function SowSection({ uc, engagement, adoption }: { uc: UseCase; engagement: EngagementInputs; adoption?: AdoptionInputs }) {
+  const sow = buildSow(uc, engagement, adoption);
   // The "Readiness note" section (present only when the verdict isn't BUILD)
   // is already surfaced prominently at the top of the Deliver stage (DK-1),
   // so it's filtered here to avoid rendering the identical paragraph twice.
@@ -74,10 +75,10 @@ function SowSection({ uc, engagement }: { uc: UseCase; engagement: EngagementInp
   );
 }
 
-function DeliveryPlanSection({ uc, engagement }: { uc: UseCase; engagement: EngagementInputs }) {
+export function DeliveryPlanSection({ uc, engagement, n = "06·D" }: { uc: UseCase; engagement: EngagementInputs; n?: string }) {
   const plan = buildDeliveryPlan(uc, engagement);
   return (
-    <PanelShell n="06·D" title="CPMAI-aligned delivery plan">
+    <PanelShell n={n} title="CPMAI-aligned delivery plan">
       <p className="text-xs leading-relaxed mb-4" style={{ color: C.inkSoft }}>{plan.note}</p>
       {plan.phases.map((p) => (
         <div key={p.phase} className="p-4 mb-3" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
@@ -105,12 +106,12 @@ const LI = ({ level }: { level: Risk["likelihood"] }) => (
   <span style={{ color: levelColor(level), fontWeight: 600 }} title={level}>{level[0]}</span>
 );
 
-function RiskRegisterSection({ uc }: { uc: UseCase }) {
-  const reg = buildRiskRegister(uc);
+export function RiskRegisterSection({ uc, adoption, n = "06·E" }: { uc: UseCase; adoption?: AdoptionInputs; n?: string }) {
+  const reg = buildRiskRegister(uc, adoption);
   const th: React.CSSProperties = { fontFamily: MONO, fontSize: 10, letterSpacing: "0.06em", color: C.inkSoft, textAlign: "left", padding: "6px 8px", borderBottom: `1px solid ${C.line}`, whiteSpace: "nowrap" };
   const td: React.CSSProperties = { fontSize: 12, color: C.ink, padding: "6px 8px", borderTop: `1px solid ${C.line}`, verticalAlign: "top" };
   return (
-    <PanelShell n="06·E" title="Risk register">
+    <PanelShell n={n} title="Risk register">
       <p className="text-xs leading-relaxed mb-3" style={{ color: C.inkSoft }}>
         Derived from this case&apos;s flags and scores, plus baseline adoption and vendor risks.
         <span className="ml-2">L/I = likelihood / impact:</span>
@@ -143,13 +144,41 @@ function RiskRegisterSection({ uc }: { uc: UseCase }) {
   );
 }
 
-export function DeliverSections({ uc, engagement }: { uc: UseCase; engagement: EngagementInputs }) {
+/** The people side of the plan. Callers decide whether to show it for PARK. */
+export function AdoptionPlanSection({ uc, adoption, n = "06·F" }: { uc: UseCase; adoption: AdoptionInputs; n?: string }) {
+  const plan = buildAdoptionPlan(uc, adoption);
+  return (
+    <PanelShell n={n} title="Adoption plan">
+      <p className="text-xs leading-relaxed mb-4" style={{ color: C.inkSoft }}>{plan.note}</p>
+      {plan.phases.map((p) => (
+        <div key={p.phase} className="p-4 mb-3" style={{ border: `1px solid ${C.line}` }}>
+          <h4 className="text-sm font-semibold" style={{ color: C.blue }}>{p.phase}</h4>
+          <p className="text-sm mb-2" style={{ color: C.inkSoft }}>{p.goal}</p>
+          <ul>
+            {p.actions.map((x) => (
+              <li key={x.action} className="py-2" style={{ borderTop: `1px solid ${C.line}` }}>
+                <p className="text-sm leading-relaxed">{x.action}</p>
+                <p className="text-xs mt-1 leading-relaxed" style={{ color: C.inkSoft }}>
+                  <strong>Who:</strong> {x.who} <span aria-hidden="true">·</span> <strong>Done when:</strong> {x.done}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </PanelShell>
+  );
+}
+
+export function DeliverSections({ uc, engagement, adoption }: { uc: UseCase; engagement: EngagementInputs; adoption?: AdoptionInputs }) {
+  const showAdoption = adoption && assessAdoption(adoption).status !== "NOT ASSESSED" && evaluate(uc).verdict !== "PARK";
   return (
     <>
       <DiscoveryGuideSection uc={uc} />
-      <SowSection uc={uc} engagement={engagement} />
+      <SowSection uc={uc} engagement={engagement} adoption={adoption} />
       <DeliveryPlanSection uc={uc} engagement={engagement} />
-      <RiskRegisterSection uc={uc} />
+      <RiskRegisterSection uc={uc} adoption={adoption} />
+      {showAdoption && <AdoptionPlanSection uc={uc} adoption={adoption} />}
     </>
   );
 }

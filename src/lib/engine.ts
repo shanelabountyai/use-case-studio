@@ -93,12 +93,13 @@ export function evaluate(uc: UseCase): Evaluation {
   const critical = flags.some((f) => f.sev === "critical");
   const sorted = [...contribs].sort((a, b) => b.contrib - a.contrib);
   const weakest = [...contribs].sort((a, b) => a.score - b.score)[0];
-  const top2 = sorted.slice(0, 2).map((c) => c.label.toLowerCase());
+  // Never name the weakest dimension as a strength: a heavy weight can put it in both lists.
+  const top2 = sorted.filter((c) => c.key !== weakest.key).slice(0, 2).map((c) => c.label.toLowerCase());
 
   let verdict: Verdict; let verdictWhy: string;
   if (composite >= T.build && !critical) {
     verdict = "BUILD";
-    verdictWhy = `Composite ${composite.toFixed(0)}/100. The case is carried by ${top2[0]} and ${top2[1]}; the weakest dimension (${weakest.label.toLowerCase()}, ${weakest.score}/5) is manageable rather than blocking. Proceed to a scoped pilot against the acceptance bar.`;
+    verdictWhy = `Composite ${composite.toFixed(0)}/100. The case is carried by ${top2[0]} and ${top2[1]}; the weakest dimension (${weakest.label.toLowerCase()}, ${weakest.score}/5) is manageable rather than blocking. The score supports a scoped pilot against the acceptance bar.`;
   } else if (composite >= T.refine || (composite >= T.build && critical)) {
     verdict = "REFINE";
     verdictWhy = critical

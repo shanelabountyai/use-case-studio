@@ -6,6 +6,8 @@ import { C, MONO, btn, inputStyle } from "../theme";
 import { Eyebrow, Field, PanelShell, TextIn } from "./atoms";
 import { SaveBar, type StoreStatus } from "./panels";
 import { DeliverSections } from "./DeliverSections";
+import { CallCard } from "./PeopleCheck";
+import type { AdoptionInputs } from "@/lib/adoption";
 import { KickoffPanel } from "./KickoffPanel";
 
 const COMMERCIAL_MODELS = ["Fixed fee", "Time & materials", "Retainer"];
@@ -23,10 +25,11 @@ const COMMERCIAL_MODELS = ["Fixed fee", "Time & materials", "Retainer"];
      deps), and a print stylesheet (mirroring ShowcaseBrief) so SAVE AS PDF
      prints the readiness note + four deliverables — the editing chrome
      (engagement form, save bar, studio header/nav) is marked `.no-print`. */
-export function DeliverStage({ uc, ev, engagement, setEngagement, currentId, storeStatus, onSave, onNew, onCopy, onDownload, safeFile, onDownloadPptx }: {
+export function DeliverStage({ uc, ev, engagement, adoption, setEngagement, currentId, storeStatus, onSave, onNew, onCopy, onDownload, safeFile, onDownloadPptx }: {
   uc: UseCase;
   ev: Evaluation;
   engagement: EngagementInputs;
+  adoption?: AdoptionInputs;
   setEngagement: (e: EngagementInputs) => void;
   currentId: string | null;
   storeStatus: StoreStatus;
@@ -44,7 +47,7 @@ export function DeliverStage({ uc, ev, engagement, setEngagement, currentId, sto
   const noteBg = ev.verdict === "PARK" ? C.redSoft : C.amberSoft;
 
   // Zero-dep markdown export — the full client-ready kit, disclaimer included.
-  const kitMarkdown = deliveryKitToMarkdown(uc, engagement);
+  const kitMarkdown = deliveryKitToMarkdown(uc, engagement, adoption);
 
   const set = (k: keyof EngagementInputs) => (v: string | number) => setEngagement({ ...engagement, [k]: v });
 
@@ -73,6 +76,8 @@ export function DeliverStage({ uc, ev, engagement, setEngagement, currentId, sto
       <p className="no-print text-xs mb-5" style={{ color: C.inkSoft, fontFamily: MONO }}>
         SAVE AS PDF opens your browser&apos;s print dialog → choose &ldquo;Save as PDF.&rdquo; The engagement form and controls are omitted from the printout.
       </p>
+
+      {adoption && <CallCard ev={ev} adoption={adoption} />}
 
       {readiness && (
         <div className="p-5 mb-5" style={{ background: noteBg, border: `1px solid ${noteColor}` }} role="alert">
@@ -111,7 +116,7 @@ export function DeliverStage({ uc, ev, engagement, setEngagement, currentId, sto
         />
       </div>
 
-      <DeliverSections uc={uc} engagement={engagement} />
+      <DeliverSections uc={uc} engagement={engagement} adoption={adoption} />
 
       <div className="no-print">
         <SaveBar currentId={currentId} storeStatus={storeStatus} onSave={onSave} onNew={onNew} />

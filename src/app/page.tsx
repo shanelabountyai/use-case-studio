@@ -19,6 +19,7 @@ export default async function Home() {
         </>
       ) : (
         <>
+          <Link href="/demo" className="px-4 py-2 font-semibold text-white" style={{ background: "#1D46C8" }}>See the demo, no sign-in</Link>
           <form action={async () => { "use server"; await signIn("google", { redirectTo: "/studio" }); }}>
             <button className="border px-4 py-2" type="submit">Sign in with Google</button>
           </form>

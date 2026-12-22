@@ -14,3 +14,25 @@ This came from a scheduled run ("Re-run the missing project write-ups… batch B
 - **Branch, not main.** `CLAUDE.md` lets Claude Code push to `main` and says docs need no branch. The scheduled task's hard rules override that for this run: branch `docs/writeup-2026-12-11`, open a draft PR, and Shane merges (production repo).
 - **Model-fit check skipped.** Shane's standing preference asks for a model pick before multi-step work. An unattended run cannot ask, so it ran on the session's configured model (Opus 5.5). It is docs only, and no scoring, prompt, roster or invariant changed.
 - **`NEXT.md` created.** The repo had none, and the task requires a dated hand-off entry. `README.md`, `FINAL-REPORT.md` and `CLAUDE.md` are untouched, even where they are stale (M5 status, deploy-on-push). Their staleness is recorded in `docs/WRITEUP.md` §5.
+
+## D-02 — People check, go/no-go call and adoption plan (2026-12-22)
+
+**Problem.** A case could score BUILD with no owner, no manager support and no time for anyone to use it. Adoption appeared only as one generic risk row and three discovery questions.
+
+- **Beside the score, not inside it.** Options: (a) an eighth scoring dimension, (b) cap the verdict, (c) a separate check that combines with the verdict into a call. **Chose (c).** The pinned 77 / BUILD reference case and every saved verdict stay as they are, and a strong business case can't average away a missing owner.
+- **The rules.** The weakest answer on owner, managers or time gives HOLD, and so do middling answers on all three. Any other answer short of the best is a condition to close before the pilot, and so is an owner with no name or any warning flag the engine raised. An open question is never read as a yes. REFINE is always HOLD and PARK is always NO-GO. `adoption.test.ts` checks these over all 4,096 answer sets. They are judgment rules, not research findings.
+- **Storage.** Answers ride on the case payload as `adoption`, the same way `engagement` does. No migration. Unknown values read back as unanswered.
+- **Exports.** The SOW, risk register, deck and markdown change only once the check has been answered.
+- **Shared briefs.** `/s/[token]` does not show the people check. It names internal gaps, and `toPublicBrief()` drops it by default.
+- **No usage target.** The plan says who sets the number. It doesn't invent one.
+
+Shane can change any of these.
+
+- **Engine wording changed, scoring not.** `verdictWhy` could name the same dimension as both a strength and the weakest, and told a held case to "proceed". Both sentences were fixed. Scores, verdicts and thresholds are untouched.
+- **Reviewed by Fable** before the PR. Its ten findings are fixed. One was a judgment call Shane made the same day: middling answers on owner, managers and time together give HOLD, because nobody has committed. The cost is that fewer cases reach a go.
+
+## D-03 — Public demo at `/demo` (2026-12-22)
+
+- **No sign-in, no database, no model call.** The page is static and runs the real engine and components in the browser, so the demo can't drift from the product, costs nothing to run and can't fail on a cold database.
+- **Cases** are the studio's own worked examples plus a made-up "ask" for each.
+- **Fonts are bundled** (IBM Plex, SIL OFL, `src/app/fonts/`). `next build` used to download them from Google. The last push CI on `main` failed in `next/font`, which this would explain, but that cause was not confirmed.

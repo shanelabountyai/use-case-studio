@@ -10,9 +10,11 @@ import { EXAMPLES } from "@/lib/examples";
 import { buildRegister } from "@/lib/register";
 import { blankEngagement, type EngagementInputs } from "@/lib/deliverykit";
 import { buildDeck } from "@/lib/deck";
+import { blankAdoption, readAdoption, type AdoptionInputs } from "@/lib/adoption";
 import { C, MONO, SANS, btn } from "../theme";
 import { CaptureStage } from "./CaptureStage";
 import { EvaluateStage } from "./EvaluateStage";
+import { PeopleCheck } from "./PeopleCheck";
 import { RecommendStage } from "./RecommendStage";
 import { ExportStage } from "./ExportStage";
 import { LibraryStage } from "./LibraryStage";
@@ -26,7 +28,7 @@ const STAGES = ["Capture", "Evaluate", "Recommend", "Export", "Library", "Delive
    payload — the engine ignores unknown fields and M3's Zod schema passes them
    through. Read it back tolerantly so pre-DK-1 records (no engagement) load
    with sensible defaults. */
-type CasePayload = UseCase & { engagement?: Partial<EngagementInputs> };
+type CasePayload = UseCase & { engagement?: Partial<EngagementInputs>; adoption?: AdoptionInputs };
 const readEngagement = (uc: UseCase): EngagementInputs => ({
   ...blankEngagement(),
   ...((uc as CasePayload).engagement || {}),
@@ -63,6 +65,7 @@ const safeFile = (n: string) => String(n || "use-case").replace(/[\\/:*?"<>|]+/g
 export default function StudioApp() {
   const [uc, setUc] = useState<UseCase>(EXAMPLES[0]);
   const [engagement, setEngagement] = useState<EngagementInputs>(() => readEngagement(EXAMPLES[0]));
+  const [adoption, setAdoption] = useState<AdoptionInputs>(() => readAdoption(EXAMPLES[0]));
   const [stage, setStage] = useState(0);
   const [showcase, setShowcase] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -110,7 +113,7 @@ export default function StudioApp() {
   async function saveToLibrary() {
     // Engagement rides along as an additive key on the persisted payload; the
     // engine ignores it and the server recomputes the verdict from the scores.
-    const snapshot: CasePayload = { ...JSON.parse(JSON.stringify(uc)), engagement };
+    const snapshot: CasePayload = { ...JSON.parse(JSON.stringify(uc)), engagement, adoption };
     const optimistic: LibraryRecord = {
       id: currentId || `unsaved-${Date.now().toString(36)}`,
       savedAt: new Date().toISOString(), uc: snapshot,
@@ -144,6 +147,7 @@ export default function StudioApp() {
   function loadRecord(rec: LibraryRecord) {
     setUc(hydrate(rec.uc));
     setEngagement(readEngagement(rec.uc));
+    setAdoption(readAdoption(rec.uc));
     setCurrentId(rec.id); setStage(1); setShowcase(false);
     flash(`Loaded “${rec.uc.name || "untitled"}”`);
   }
@@ -163,10 +167,10 @@ export default function StudioApp() {
     }
   }
 
-  const newCase = () => { setUc(blankCase()); setEngagement(blankEngagement()); setCurrentId(null); setStage(0); flash("New blank case"); };
+  const newCase = () => { setUc(blankCase()); setEngagement(blankEngagement()); setAdoption(blankAdoption()); setCurrentId(null); setStage(0); flash("New blank case"); };
 
   const doExportJson = () => {
-    const payload: CasePayload = { ...uc, engagement };
+    const payload: CasePayload = { ...uc, engagement, adoption };
     if (!download(`${(uc.name || "use-case").replace(/\s+/g, "-").toLowerCase()}.json`, JSON.stringify(payload, null, 2), "application/json")) flash("Download blocked — use Copy instead");
   };
   const doImport = (file: File) => {
@@ -174,7 +178,7 @@ export default function StudioApp() {
     r.onload = () => {
       try {
         const p = JSON.parse(String(r.result));
-        setUc(hydrate(p)); setEngagement(readEngagement(p)); setCurrentId(null); flash("Imported");
+        setUc(hydrate(p)); setEngagement(readEngagement(p)); setAdoption(readAdoption(p)); setCurrentId(null); flash("Imported");
       } catch { flash("That file isn't valid JSON from this tool."); }
     };
     r.readAsText(file);
@@ -202,7 +206,7 @@ export default function StudioApp() {
   const doDownloadPptx = async () => {
     try {
       const { renderDeck } = await import("@/lib/deck-pptx");
-      const deck = buildDeck(uc, ev, engagement);
+      const deck = buildDeck(uc, ev, engagement, adoption);
       await renderDeck(deck).writeFile({ fileName: `${safeFile(uc.name)}-delivery-kit.pptx` });
       flash("PowerPoint downloaded");
     } catch {
@@ -237,7 +241,7 @@ export default function StudioApp() {
           <div className="flex gap-2 mt-4 flex-wrap items-center">
             <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: C.inkSoft }} className="uppercase">Load example:</span>
             {EXAMPLES.map((ex, i) => (
-              <button key={i} onClick={() => { setUc(JSON.parse(JSON.stringify(ex))); setEngagement(readEngagement(ex)); setCurrentId(null); setStage(0); }} style={btn(C.surface, C.ink, `1px solid ${C.line}`)}>{ex.name}</button>
+              <button key={i} onClick={() => { setUc(JSON.parse(JSON.stringify(ex))); setEngagement(readEngagement(ex)); setAdoption(readAdoption(ex)); setCurrentId(null); setStage(0); }} style={btn(C.surface, C.ink, `1px solid ${C.line}`)}>{ex.name}</button>
             ))}
             <button onClick={newCase} style={btn("transparent", C.inkSoft, `1px dashed ${C.inkSoft}`)}>blank</button>
           </div>
@@ -255,7 +259,9 @@ export default function StudioApp() {
           <CaptureStage uc={uc} setField={setField} currentId={currentId} storeStatus={storeStatus} onSave={saveToLibrary} onNew={newCase} onNext={() => setStage(1)} />
         )}
         {stage === 1 && (
-          <EvaluateStage uc={uc} ev={ev} setScore={setScore} setWeight={setWeight} setThreshold={setThreshold} currentId={currentId} onSave={saveToLibrary} onNext={() => setStage(2)} />
+          <EvaluateStage uc={uc} ev={ev} setScore={setScore} setWeight={setWeight} setThreshold={setThreshold} currentId={currentId} onSave={saveToLibrary} onNext={() => setStage(2)}>
+            <PeopleCheck ev={ev} adoption={adoption} onChange={setAdoption} />
+          </EvaluateStage>
         )}
         {stage === 2 && (
           <RecommendStage uc={uc} ev={ev} arch={arch} data={data} test={test} currentId={currentId} onSave={saveToLibrary} onNext={() => setStage(3)} />
@@ -279,7 +285,7 @@ export default function StudioApp() {
         )}
         {stage === 5 && (
           <DeliverStage
-            uc={uc} ev={ev} engagement={engagement} setEngagement={setEngagement}
+            uc={uc} ev={ev} engagement={engagement} adoption={adoption} setEngagement={setEngagement}
             currentId={currentId} storeStatus={storeStatus} onSave={saveToLibrary} onNew={newCase}
             onCopy={doCopy} onDownload={doDownload} safeFile={safeFile} onDownloadPptx={doDownloadPptx}
           />

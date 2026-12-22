@@ -1,5 +1,13 @@
 # NEXT
 
+## 2026-12-22: people check, go/no-go call, public demo
+
+- **Built:** `src/lib/adoption.ts` (six questions, call, adoption plan), wired into Evaluate, Deliver, the SOW, risk register, markdown and PowerPoint. Public `/demo` with three cases. Script in `docs/DEMO-SCRIPT.md`. Decisions D-02 and D-03.
+- **Left open (Shane):**
+  - Merge the PR, then deploy by hand (auto-deploy is off in `vercel.json`).
+  - Decide whether shared briefs should show the call.
+  - `CLAUDE.md` still says a push to main deploys.
+
 ## 2026-12-12 (scheduled run): project write-up
 
 - **Built:** `docs/BRIEF.md` ("AI Use-Case Studio in Brief", opens with the At a glance block), `docs/WRITEUP.md` (the technical write-up) and `docs/DECISIONS.md` (a new repo-level log with D-01). They are on branch `docs/writeup-2026-12-11`, cut from `main` at `f7ada68`. Docs only, and every claim cites a file, commit, PR or CI run.
