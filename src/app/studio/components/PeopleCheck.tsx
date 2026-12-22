@@ -44,7 +44,7 @@ export function PeopleCheck({ ev, adoption, onChange, n = "02·D" }: {
     <PanelShell n={n} title="People check">
       <p className="text-sm leading-relaxed mb-4" style={{ color: C.inkSoft }}>
         The score says whether the use case is worth building. These six questions ask whether people will use it.
-        They never change the score. The weakest answer on owner, managers or time holds the project.
+        They never change the score. The weakest answer on owner, managers or time holds the project. So do middling answers on all three.
       </p>
       <CallCard ev={ev} adoption={adoption} live />
       <div className="grid sm:grid-cols-2 gap-x-6 gap-y-5">

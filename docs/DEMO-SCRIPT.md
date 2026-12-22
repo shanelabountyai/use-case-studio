@@ -17,7 +17,7 @@
 ## If they ask
 
 - **Is AI making the call?** No. The score and the call are plain rules, so anyone can check them and argue with them. AI is used later, in Build Kickoff, which drafts a build plan and has a second model check it.
-- **Where do the weights and rules come from?** Judgment. The weights can be changed. The people-check rules are fixed: the weakest answer on owner, managers or time holds the project. They are not taken from a study.
+- **Where do the weights and rules come from?** Judgment. The weights can be changed. The people-check rules are fixed: the weakest answer on owner, managers or time holds the project, and so do middling answers on all three. They are not taken from a study.
 - **Why doesn't the people check change the score?** They answer different questions. Blending them would let a strong business case hide a missing owner.
 - **Has a client used it?** Say what is true on the day. The repo records no customers or usage.
 

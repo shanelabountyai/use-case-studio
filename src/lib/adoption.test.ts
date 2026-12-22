@@ -25,9 +25,10 @@ describe("the call, over every possible answer set", () => {
     expect(every).toHaveLength(4096);
     expect(every.filter((a) => callFor(a) === "GO")).toEqual([all("strong")]);
   });
-  it("HOLD exactly when owner, managers or time has the weakest answer", () => {
+  it("HOLD exactly when owner, managers or time is weakest, or all three are middling", () => {
     for (const a of every) {
-      const blocked = [a.owner, a.managers, a.time].includes("weak");
+      const core = [a.owner, a.managers, a.time];
+      const blocked = core.includes("weak") || core.every((v) => v === "partial");
       expect(callFor(a) === "HOLD").toBe(blocked);
     }
   });
@@ -68,6 +69,10 @@ describe("from the Fable review (2026-12-22)", () => {
   it("HOLD lists the blockers first and still lists the gaps", () => {
     const c = makeCall(at("BUILD"), assessAdoption(all("strong", { owner: "weak", workflow: "weak", measure: "partial" })));
     expect([c.call, c.blocking.length, c.open.length]).toEqual(["HOLD", 1, 2]);
+  });
+  it("three middling core answers hold, and leave the other gaps open", () => {
+    const c = makeCall(at("BUILD"), assessAdoption(all("partial")));
+    expect([c.call, c.blocking.length, c.open.length]).toEqual(["HOLD", 3, 3]);
   });
   it("claims nothing about oversight that wasn't entered", () => {
     expect(JSON.stringify(buildAdoptionPlan({ ...policy, oversight: "" }, all("strong")))).not.toContain("run without review");

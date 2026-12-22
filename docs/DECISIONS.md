@@ -20,7 +20,7 @@ This came from a scheduled run ("Re-run the missing project write-ups… batch B
 **Problem.** A case could score BUILD with no owner, no manager support and no time for anyone to use it. Adoption appeared only as one generic risk row and three discovery questions.
 
 - **Beside the score, not inside it.** Options: (a) an eighth scoring dimension, (b) cap the verdict, (c) a separate check that combines with the verdict into a call. **Chose (c).** The pinned 77 / BUILD reference case and every saved verdict stay as they are, and a strong business case can't average away a missing owner.
-- **The rules.** The weakest answer on owner, managers or time gives HOLD. Any other answer short of the best is a condition to close before the pilot, and so is an owner with no name or any warning flag the engine raised. An open question is never read as a yes. REFINE is always HOLD and PARK is always NO-GO. `adoption.test.ts` checks these over all 4,096 answer sets. They are judgment rules, not research findings.
+- **The rules.** The weakest answer on owner, managers or time gives HOLD, and so do middling answers on all three. Any other answer short of the best is a condition to close before the pilot, and so is an owner with no name or any warning flag the engine raised. An open question is never read as a yes. REFINE is always HOLD and PARK is always NO-GO. `adoption.test.ts` checks these over all 4,096 answer sets. They are judgment rules, not research findings.
 - **Storage.** Answers ride on the case payload as `adoption`, the same way `engagement` does. No migration. Unknown values read back as unanswered.
 - **Exports.** The SOW, risk register, deck and markdown change only once the check has been answered.
 - **Shared briefs.** `/s/[token]` does not show the people check. It names internal gaps, and `toPublicBrief()` drops it by default.
@@ -29,7 +29,7 @@ This came from a scheduled run ("Re-run the missing project write-ups… batch B
 Shane can change any of these.
 
 - **Engine wording changed, scoring not.** `verdictWhy` could name the same dimension as both a strength and the weakest, and told a held case to "proceed". Both sentences were fixed. Scores, verdicts and thresholds are untouched.
-- **Reviewed by Fable** before the PR. Its ten findings are fixed and pinned in `adoption.test.ts`. One is a judgment call left to Shane: three middling answers on owner, managers and time still give GO WITH CONDITIONS, not HOLD.
+- **Reviewed by Fable** before the PR. Its ten findings are fixed. One was a judgment call Shane made the same day: middling answers on owner, managers and time together give HOLD, because nobody has committed. The cost is that fewer cases reach a go.
 
 ## D-03 — Public demo at `/demo` (2026-12-22)
 

@@ -12,6 +12,7 @@
    The rules are plain on purpose, so anyone can argue with them:
    - The weakest answer on owner, managers or time blocks a GO.
      Good answers elsewhere never average it out.
+   - Middling answers on all three also block: nobody has committed.
    - Any other answer short of the best one is a condition to close
      before the pilot. So is any warning the engine raised.
    - An unanswered question is never read as a yes.
@@ -31,7 +32,7 @@ export interface CheckQuestion {
   label: string;
   question: string;
   options: CheckOption[];
-  /** true = the weakest answer blocks a GO; false = it is a condition. */
+  /** true = the weakest answer blocks a GO, as do middling answers on all of these. */
   blocks: boolean;
 }
 
@@ -173,6 +174,13 @@ export function assessAdoption(a: AdoptionInputs): Readiness {
       fix: FIX[c.key][v],
     };
     (v === "weak" && c.blocks ? blockers : gaps).push(f);
+  }
+  // A committee owner, uncommitted managers and no protected time: none is a
+  // stop alone, but together nobody has committed to anything.
+  if (CHECKS.filter((c) => c.blocks).every((c) => a[c.key] === "partial")) {
+    const moved = gaps.filter((g) => CHECKS.some((c) => c.key === g.key && c.blocks));
+    blockers.push(...moved);
+    gaps.splice(0, gaps.length, ...gaps.filter((g) => !moved.includes(g)));
   }
   const status: ReadinessStatus =
     unanswered.length === CHECKS.length ? "NOT ASSESSED"
