@@ -145,11 +145,14 @@ export function buildSow(uc: UseCase, eng: EngagementInputs, adoption?: Adoption
   const ev = evaluate(uc);
   const arch = recArchitecture(uc);
   const test = recTesting(uc);
-  const bar = uc.acceptanceBar.trim() || "TBD — a measurable acceptance bar must be agreed before work begins";
+  // Typed text usually ends in a full stop and these sentences add their own.
+  const noStop = (t: string) => t.trim().replace(/[.\s]+$/, "");
+  const bar = noStop(uc.acceptanceBar) || "TBD — a measurable acceptance bar must be agreed before work begins";
+  const cost = noStop(uc.currentCost || "");
 
   const sections: SowSection[] = [
     { heading: "Parties", body: `${eng.practitioner || "[Practitioner]"} (\u201cProvider\u201d) and ${eng.client || "[Client]"} (\u201cClient\u201d). Executive sponsor: ${eng.sponsor || "[name]"}.` },
-    { heading: "Background", body: `${uc.problem || "[problem statement]"}${uc.currentCost ? ` Current cost of the status quo: ${uc.currentCost}.` : ""}` },
+    { heading: "Background", body: `${uc.problem || "[problem statement]"}${cost ? ` Current cost of the status quo: ${cost}.` : ""}` },
     { heading: "Objective", body: `${uc.outcome || "[desired outcome]"} The engagement delivers a pilot implementation using ${arch.pattern.toLowerCase()}, evaluated against the agreed acceptance bar.` },
     { heading: "In scope", body: `Discovery and data assessment; a working pilot built with ${arch.pattern.toLowerCase()}; an evaluation harness and results against the acceptance bar; a staged-rollout recommendation and handover.` },
     { heading: "Out of scope", body: "Production operation and 24/7 support; procurement of third-party licenses/infrastructure; changes to source systems of record; work on use cases other than the one named above unless added by change order." },

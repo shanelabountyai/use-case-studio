@@ -1,5 +1,17 @@
 # NEXT
 
+## 2026-12-24 (scheduled run): pre-deploy review of live → main
+
+- **Verdict:** deploy after two hand steps. No blocking code defect in the 22 commits between the live build (`a2977c5`) and `main` (`2aac0f5`).
+- **Built:** `docs/reviews/PRE-DEPLOY-2026-12-24.md` (2 MUST-FIX, 9 SHOULD-FIX, 10 NOTE) and `docs/DEPLOY-CHECKLIST-2026-12-24.md`. Three small fixes, each with a test that failed first: focus ring on text inputs, risk table reachable by keyboard on a phone, doubled full stop in the SOW. `CLAUDE.md` no longer says a push deploys. Decisions in D-04. Branch `review/pre-deploy-2026-12-24`, draft pull request.
+- **Left open (Shane), in order:**
+  - Apply migration `0004_rate_limit` to production **before** deploying. Without it share links, intake and sign-in posts return 500.
+  - Confirm the Production environment variables against the checklist. `AUTH_RESEND_KEY` is now required, and one bad value gives a 500 on every page.
+  - Deploy by hand, then run the smoke test in the checklist.
+  - Decide on S1 (sign-in limit skips the home page forms), S2 (share links 500 on a database error), S3 (discovery form refuses everything after deploy), S4 (email sign-in sender), A3 (amber label contrast), N1 (markdown export against D-02).
+- **Gate:** `npx tsc --noEmit` clean; `npm test` 400 passed, 4 skipped (53 files passed, 3 skipped); `npm run build` succeeded. Integration and e2e were not run locally; CI result is in the pull request.
+- **Not verified:** anything on Vercel, the migration against a real database, email delivery, Google sign-in.
+
 ## 2026-12-22: people check, go/no-go call, public demo
 
 - **Built:** `src/lib/adoption.ts` (six questions, call, adoption plan), wired into Evaluate, Deliver, the SOW, risk register, markdown and PowerPoint. Public `/demo` with three cases. Script in `docs/DEMO-SCRIPT.md`. Decisions D-02 and D-03.
