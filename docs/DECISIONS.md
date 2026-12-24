@@ -36,3 +36,19 @@ Shane can change any of these.
 - **No sign-in, no database, no model call.** The page is static and runs the real engine and components in the browser, so the demo can't drift from the product, costs nothing to run and can't fail on a cold database.
 - **Cases** are the studio's own worked examples plus a made-up "ask" for each.
 - **Fonts are bundled** (IBM Plex, SIL OFL, `src/app/fonts/`). `next build` used to download them from Google. The last push CI on `main` failed in `next/font`, which this would explain, but that cause was not confirmed.
+
+## D-04 — Pre-deploy review of the gap between live and main: calls made unattended (2026-12-24)
+
+This came from a scheduled run. No one was available to ask, so these are defaults, taken and recorded here. Shane can change any of them. The review is `docs/reviews/PRE-DEPLOY-2026-12-24.md` and the hand steps are `docs/DEPLOY-CHECKLIST-2026-12-24.md`.
+
+- **Repo setup.** The task said to attach the repo with `add_repo`. That tool was not offered in this session. The repo was already attached and cloned, so the run used that checkout, fetched full history, and confirmed `main` at `2aac0f5` and the live commit `a2977c5` before reading anything.
+- **Model-fit check skipped.** Same reason as D-01: an unattended run cannot wait for a pick. It ran on the session's configured model (`claude-fable-5-2`; the serving model can differ).
+- **Hand steps counted as MUST-FIX.** The two things that would break production (migration order, environment values) need no code change and could not be fixed from a branch. They are still labelled MUST-FIX, because deploying without them causes an outage, and they are counted as "left for Shane".
+- **What was fixed, and why these.** Three small defects, each with a test that failed first: the missing focus ring on text inputs (A1), the risk table a keyboard could not reach on a phone (A2), and the doubled full stop in the SOW (C3). None touches the migration, auth, middleware, scoring or the call rules.
+- **The SOW fix is client-facing text.** `CLAUDE.md` says to branch for that, and this is on a branch. It changes punctuation only, and no plan generation, so there was nothing to verify with `BK_LIVE=1`.
+- **The amber label contrast (A3) was not fixed.** It is small, but the palette is copied verbatim from the reference artifact, which `CLAUDE.md` names as the design source of truth. Changing a token is Shane's call; the review carries a patch.
+- **Auth and middleware findings were left alone** (S1, S2, S4), as the task required. Each has a proposed patch that was not applied and not run.
+- **`CLAUDE.md`.** The deploy line was corrected as asked. One more sentence in the branch rule said "a push deploys"; it was reworded so the file does not contradict itself. Nothing else in the file changed.
+- **D-02 against the markdown export (N1).** D-02 says exports change only once the people check is answered, and the markdown export adds a section either way. A test pins the current behaviour, so it was recorded as a finding and not changed.
+- **Local probes.** The production build was started locally with a dummy `DATABASE_URL` that points at nothing, to see what a missing table or a bad variable does. No real database, no Vercel, no email and no model call was touched. The servers were stopped afterwards.
+- **Integration and e2e were not run locally.** They need a Neon branch and secrets that are not in this environment. CI on the pull request is the gate.
