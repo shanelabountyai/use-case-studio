@@ -14,7 +14,9 @@ export const MONO = 'var(--font-plex-mono),"IBM Plex Mono",ui-monospace,SFMono-R
 export const inputStyle: React.CSSProperties = {
   fontFamily: SANS, fontSize: 14, color: C.ink, background: C.surface,
   border: `1px solid ${C.line}`, borderRadius: 2, width: "100%",
-  padding: "8px 10px", outline: "none",
+  // No `outline: "none"` here: an inline style would beat the global
+  // input:focus-visible ring in globals.css and hide keyboard focus.
+  padding: "8px 10px",
 };
 
 export const btn = (bg: string, fg: string, border?: string): React.CSSProperties => ({
