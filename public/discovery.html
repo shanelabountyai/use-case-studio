@@ -19,6 +19,8 @@
   .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin:0 0 8px}
   h1{font-family:var(--serif);font-size:34px;line-height:1.1;margin:0 0 10px;font-weight:700}
   .lede{color:var(--ink);font-size:15px;margin:0 0 18px}
+  .closed{background:#fff;border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:6px;padding:12px 18px;margin:0 0 16px}
+  .closed p{margin:4px 0}
   .rules{background:var(--tint);border:1px solid #D5E2F2;border-radius:6px;padding:14px 18px;margin:0 0 10px}
   .rules p{margin:6px 0}
   .rules b{color:var(--blue)}
@@ -84,7 +86,10 @@
 
   <p class="eyebrow">AI Use-Case Studio · Discovery</p>
   <h1>Discovery Intake</h1>
-  <p class="lede">Fill this out to describe an AI use case you'd like evaluated. When you're done, hit <b>Submit</b> at the bottom and it goes straight to the practitioner — who'll run it through the studio and return a build / refine / park recommendation with a delivery plan.</p>
+  <div class="closed" role="note">
+    <p><b>Online intake is closed.</b> This page no longer sends your answers anywhere. To have a use case evaluated, fill in the form, use <b>Download my answers</b> (or <b>Print / Save PDF</b>), and email that file to the person who sent you this page.</p>
+  </div>
+  <p class="lede">Use this form to describe an AI use case you'd like evaluated. The practitioner runs it through the studio and returns a build / refine / park recommendation with a delivery plan.</p>
 
   <div class="rules">
     <p><b>1. Estimates are fine — just label them as estimates.</b> A rough number you flag as a guess is more useful than a blank.</p>
@@ -92,12 +97,9 @@
   </div>
 
   <form id="guide">
-    <!-- Submissions post to this app's own /api/intake (same origin), which
-         creates a Capture-stage draft in the practitioner's Library. -->
-    <!-- Required gate: /api/intake refuses every submission until INTAKE_KEY is set
-         on the server, and then accepts only this same value. -->
-    <input type="hidden" name="key" value="">
-    <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
+    <!-- Online intake is off by decision (2026-12-30, review finding S3). This
+         form does not submit: answers leave the page only through the download
+         or print buttons, and the visitor emails the file themselves. -->
 
     <details open>
       <summary><span class="num">00</span> Who's filling this out</summary>
@@ -244,16 +246,10 @@
     </details>
 
     <div class="submitbar">
-      <span class="note">Done? Submit sends your answers to the practitioner. Want a copy first? Use <b>Download my answers</b> in the top bar.</span>
-      <button type="submit" class="submit" id="submitBtn">Submit to practitioner</button>
+      <span class="note"><b>Online intake is closed</b>, so nothing here is sent for you. Download your answers and email that file to the person who sent you this page.</span>
+      <button type="button" class="submit" onclick="downloadAnswers()">Download my answers</button>
     </div>
-    <div id="status"></div>
   </form>
-
-  <div class="done" id="done" style="display:none">
-    <h2>Thanks — your intake was submitted.</h2>
-    <p>The practitioner has your answers and will follow up. You can close this page.</p>
-  </div>
 
   <p class="foot">A heuristic instrument for structured judgment — decision support, not guarantees. Estimates are labeled as estimates; any statement of work it generates is a draft, not legal advice. CPMAI is a trademark of its respective owner; this tool is independent and not affiliated with or endorsed by them.</p>
 </div>
@@ -264,7 +260,7 @@ function downloadAnswers(){
   var lines = ["AI Use-Case Discovery — submission", ""];
   var seen = {};
   Array.prototype.forEach.call(form.elements, function(el){
-    if(!el.name || el.name === 'key' || el.name === 'botcheck') return;
+    if(!el.name) return;
     if(el.type === 'radio'){ if(el.checked) lines.push(el.name + ": " + el.value); return; }
     if(el.type === 'text' || el.tagName === 'TEXTAREA'){
       if(seen[el.name]) return; seen[el.name] = 1;
@@ -278,34 +274,9 @@ function downloadAnswers(){
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
 
-document.getElementById('guide').addEventListener('submit', async function(e){
-  e.preventDefault();
-  var btn = document.getElementById('submitBtn');
-  var status = document.getElementById('status');
-  status.className = ''; status.textContent = '';
-  btn.disabled = true; btn.textContent = 'Sending…';
-  try{
-    var res = await fetch('/api/intake', {
-      method: 'POST',
-      headers: { 'Accept': 'application/json' },
-      body: new FormData(e.target),
-    });
-    var json = await res.json().catch(function(){ return {}; });
-    if(res.ok && json.ok){
-      document.getElementById('guide').style.display = 'none';
-      document.getElementById('done').style.display = 'block';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-      status.className = 'err';
-      status.textContent = 'Something went wrong sending this. Please use “Download my answers” and email the file instead.';
-      btn.disabled = false; btn.textContent = 'Submit to practitioner';
-    }
-  } catch(err){
-    status.className = 'err';
-    status.textContent = 'Couldn’t reach the server. Please use “Download my answers” and email the file instead.';
-    btn.disabled = false; btn.textContent = 'Submit to practitioner';
-  }
-});
+// Online intake is closed: the form never submits. Enter in a field must not
+// reload the page and wipe what was typed.
+document.getElementById('guide').addEventListener('submit', function(e){ e.preventDefault(); });
 </script>
 </body>
 </html>

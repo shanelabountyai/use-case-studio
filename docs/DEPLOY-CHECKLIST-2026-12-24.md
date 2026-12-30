@@ -38,7 +38,7 @@ The server now checks these at start-up. One bad value gives a 500 on every page
 | `KICKOFF_ENABLED`, `KICKOFF_KILL_SWITCH` | if set, exactly `true` or `false` |
 | `KICKOFF_TOKEN_CAP`, `KICKOFF_TIMEOUT_MS`, `KICKOFF_MAX_CONCURRENT`, `KICKOFF_DAILY_CEILING` | if set, digits only |
 | `KICKOFF_MODEL` | if set, not empty |
-| `INTAKE_KEY`, `INTAKE_OWNER_EMAIL` | optional; the email must be a valid address. Without `INTAKE_KEY` the public discovery form refuses every submission (finding S3) |
+| `INTAKE_KEY`, `INTAKE_OWNER_EMAIL` | optional; the email must be a valid address. **Intake is off by decision (Shane, 2026-12-30, finding S3):** `/discovery.html` no longer submits and tells the visitor to download their answers and email the file. Leave `INTAKE_KEY` unset; `/api/intake` then refuses every request with 503, which is the intended state |
 | `AUTH_TRUST_HOST` | not needed on Vercel; if set, exactly `true` or `false` |
 | `ALLOW_CLOUD_DB` | should not be set in Production |
 
@@ -73,4 +73,6 @@ If anything in step 4 fails and the cause isn't obvious within a few minutes:
 
 ## After the deploy
 
-Decisions still open, none of them blocking: S1 (sign-in limit), S2 (share links during a database error), S3 (discovery form), A3 (amber label contrast), N1 (whether an unanswered people check should appear in the markdown export).
+Decisions still open, none of them blocking: S4 (email sign-in sender), N1 (whether an unanswered people check should appear in the markdown export).
+
+Updated 2026-12-30: S1, S2, S3 and A3 were decided by Shane and are handled on branch `fix/pre-deploy-2026-12-30` (see `NEXT.md` and D-05). S3 was decided as "turn intake off": the discovery page says online intake is closed and no longer submits. To turn intake back on later, the page needs its submit path restored as well as `INTAKE_KEY` set.
