@@ -30,7 +30,7 @@ export const SelIn = ({ group, value, onChange }: { group: string; value: string
 
 export const Flag = ({ sev, children }: { sev: "critical" | "warn"; children: React.ReactNode }) => (
   <div className="flex gap-2 items-start p-3 mb-2" style={{ background: sev === "critical" ? C.redSoft : C.amberSoft, borderLeft: `3px solid ${sev === "critical" ? C.red : C.amber}` }}>
-    <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: sev === "critical" ? C.red : C.amber, whiteSpace: "nowrap", paddingTop: 2 }} className="uppercase">{sev === "critical" ? "critical" : "flag"}</span>
+    <span style={{ fontFamily: MONO, fontSize: 10, letterSpacing: "0.1em", color: sev === "critical" ? C.red : C.ink, whiteSpace: "nowrap", paddingTop: 2 }} className="uppercase">{sev === "critical" ? "critical" : "flag"}</span>
     <span className="text-sm" style={{ color: C.ink }}>{children}</span>
   </div>
 );
