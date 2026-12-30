@@ -261,7 +261,9 @@ export function buildAdoptionPlan(uc: UseCase, a: AdoptionInputs): AdoptionPlan 
   const r = assessAdoption(a);
   const named = a.ownerName.trim();
   const owner = a.owner === "strong" && named ? named : "Owner";
-  const who = (k: CheckKey) => WHO[k].replace(/^Owner/, owner);
+  // A function, not a string: a typed name like "R&D $& lead" would otherwise be
+  // read as a replacement pattern ($&, $1, $$) instead of inserted as written.
+  const who = (k: CheckKey) => WHO[k].replace(/^Owner/, () => owner);
   const users = uc.users.trim().replace(/[.\s]+$/, "") || "The people who will use it";
   const bar = uc.acceptanceBar.trim();
 
