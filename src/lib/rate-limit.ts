@@ -22,8 +22,9 @@ export function windowStart(nowMs: number, windowMs: number): Date {
   return new Date(Math.floor(nowMs / windowMs) * windowMs);
 }
 
-/** First address in x-forwarded-for (set by Vercel), else "unknown". */
-export function clientIp(req: Request): string {
+/** First address in x-forwarded-for (set by Vercel), else "unknown". Takes
+ *  anything with request headers, so a server action can pass `await headers()`. */
+export function clientIp(req: { headers: Pick<Headers, "get"> }): string {
   return (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
 }
 
