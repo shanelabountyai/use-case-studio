@@ -130,6 +130,16 @@ describe("adoption plan", () => {
     expect(text(all("strong", { ownerName: "Dana" }))).toContain("Dana");
     expect(text(all("strong", { owner: "partial", ownerName: "Dana" }))).not.toContain("Dana");
   });
+  it("inserts an owner name literally, even when it looks like a replacement pattern (N10)", () => {
+    for (const name of ["R&D $& lead", "Team $1", "$$ desk", "$` and $'"]) {
+      // Workflow, measure and history are open, so their actions are the owner's to do.
+      const plan = buildAdoptionPlan(policy, all("partial", { owner: "strong", managers: "strong", time: "strong", ownerName: name }));
+      const whos = plan.phases[0].actions.map((x) => x.who);
+      expect(whos).toContain(`${name} and the people who do the job`);
+      expect(whos).toContain(name);
+      expect(whos.join("\n")).not.toContain("Owner"); // the placeholder was replaced, and "$&" did not put it back
+    }
+  });
   it("invents no percentages", () => {
     const text = JSON.stringify(buildAdoptionPlan({ ...policy, acceptanceBar: "", users: "" }, all("weak")));
     expect(text).not.toMatch(/\d+\s?%/);

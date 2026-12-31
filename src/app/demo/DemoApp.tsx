@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { evaluate, type DimKey, type UseCase } from "@/lib/engine";
+import { evaluate, type Contrib, type DimKey, type UseCase } from "@/lib/engine";
 import { assessAdoption, makeCall, type AdoptionInputs } from "@/lib/adoption";
 import { blankEngagement } from "@/lib/deliverykit";
 import { DEMO_SCENARIOS } from "@/lib/demo";
@@ -14,6 +14,14 @@ import { AdoptionPlanSection, DeliveryPlanSection, RiskRegisterSection } from ".
 
 const STEPS = ["The ask", "The score", "People check", "Delivery plan", "Adoption plan"];
 const engagement = blankEngagement();
+
+/* The engine's label for cost is "Cost / effort (inverse)", which only makes
+   sense next to the scoring form. Here it is read cold, so say what a low score
+   means. Wording only: the score shown is the engine's. */
+const lowScoreLine = (c: Contrib) =>
+  c.key === "cost"
+    ? `Cost and effort scored ${c.score} out of 5. A low score here means expensive to build and run.`
+    : `${c.label} scored ${c.score} out of 5.`;
 
 const Fact = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="mb-3">
@@ -79,7 +87,9 @@ export function DemoApp() {
           </div>
         </div>
 
-        <nav className="flex mb-5 overflow-x-auto" style={{ borderBottom: `1px solid ${C.line}` }} aria-label="Steps">
+        {/* Wraps instead of scrolling: at phone width five steps don't fit on one
+            line, and a cut-off bar gave no hint that it scrolled (review N6). */}
+        <nav className="flex flex-wrap mb-5" style={{ borderBottom: `1px solid ${C.line}` }} aria-label="Steps">
           {STEPS.map((label, i) => (
             <button key={label} onClick={() => go(i)} aria-current={i === step ? "step" : undefined}
               className="px-3 py-2 text-sm whitespace-nowrap cursor-pointer"
@@ -146,7 +156,7 @@ export function DemoApp() {
               </p>
               <ul className="ml-5">
                 {ev.contribs.filter((c) => c.score <= 2).map((c) => (
-                  <li key={c.key} className="text-sm leading-relaxed list-disc">{c.label} scored {c.score} out of 5.</li>
+                  <li key={c.key} className="text-sm leading-relaxed list-disc">{lowScoreLine(c)}</li>
                 ))}
               </ul>
             </PanelShell>

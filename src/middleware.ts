@@ -13,7 +13,17 @@ export default auth(async (req) => {
 
   // Public share reads: no auth, but rate-limited.
   if (pathname.startsWith("/s/")) {
-    if (!(await hit(`share:${clientIp(req)}`, LIMITS.shareReadPerIp))) {
+    // Fail open (review finding S2): the limiter is a secondary control, so its
+    // own failure (database unreachable, table missing) must not take the page
+    // down. The log line is fixed text plus the error class: the error message
+    // is left out because it can carry the query parameters, which hold the IP.
+    let ok = true;
+    try {
+      ok = await hit(`share:${clientIp(req)}`, LIMITS.shareReadPerIp);
+    } catch (err) {
+      console.error("[rate-limit] share-read limiter failed; request allowed through.", err instanceof Error ? err.name : "unknown");
+    }
+    if (!ok) {
       return new NextResponse("Too many requests", tooMany(60));
     }
     return; // continue to the public page
