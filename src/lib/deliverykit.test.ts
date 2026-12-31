@@ -102,3 +102,15 @@ describe("full markdown", () => {
     ["Discovery guide", "Statement of work", "delivery plan", "Risk register"].forEach((h) => expect(md).toContain(h));
   });
 });
+
+/* Pre-deploy review 2026-12-24, finding C3. Typed text usually ends in a full
+   stop; the SOW then added its own, so every worked example printed "..". */
+describe("buildSow — sentence endings", () => {
+  it("never doubles the full stop after the acceptance bar or the current cost", () => {
+    const uc = { ...blankCase(), acceptanceBar: "Catch 90% of seeded errors. ", currentCost: "25 manager-hours per campaign." };
+    const text = buildSow(uc, blankEngagement()).sections.map((s) => s.body).join("\n");
+    expect(text).toContain("Catch 90% of seeded errors. Evaluation method:");
+    expect(text).toContain("25 manager-hours per campaign.");
+    expect(text).not.toMatch(/\.\s*\./);
+  });
+});

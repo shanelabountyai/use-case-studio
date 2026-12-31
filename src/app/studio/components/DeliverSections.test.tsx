@@ -79,3 +79,15 @@ describe("DeliverSections — risk register", () => {
     expect(evaluate(thinCase()).verdict).not.toBe("BUILD");
   });
 });
+
+/* Pre-deploy review 2026-12-24, finding A2. On a phone the risk table scrolls
+   sideways inside its wrapper; a keyboard user can only reach it if the
+   wrapper itself takes focus and has a name (axe: scrollable-region-focusable). */
+describe("DeliverSections — risk register on small screens", () => {
+  it("makes the scrolling table wrapper focusable and named", () => {
+    renderSections(thinCase());
+    const region = screen.getByRole("region", { name: "Risk register table" });
+    expect(region.getAttribute("tabindex")).toBe("0");
+    expect(within(region).getByRole("table")).toBeTruthy();
+  });
+});

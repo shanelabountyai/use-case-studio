@@ -119,7 +119,8 @@ export function RiskRegisterSection({ uc, adoption, n = "06·E" }: { uc: UseCase
         <span style={{ color: C.amber, fontWeight: 600 }}> M</span> ·
         <span style={{ color: C.green, fontWeight: 600 }}> L</span>
       </p>
-      <div style={{ overflowX: "auto" }}>
+      {/* The table scrolls sideways on a phone: focusable and named so a keyboard can reach it. */}
+      <div style={{ overflowX: "auto" }} tabIndex={0} role="region" aria-label="Risk register table">
         <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 640 }}>
           <thead>
             <tr style={{ background: C.blueSoft }}>
