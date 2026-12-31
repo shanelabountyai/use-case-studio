@@ -51,7 +51,9 @@ describe("DemoApp", () => {
     expect(items).toContain(`Cost and effort scored ${cost.score} out of 5. A low score here means expensive to build and run.`);
     for (const c of low.filter((c) => c.key !== "cost")) expect(items).toContain(`${c.label} scored ${c.score} out of 5.`);
   });
-  it("lets the step bar wrap so every step is visible on a phone, with nothing hidden behind a scroll (N6b)", () => {
+  // jsdom does no layout: this pins the wrapping classes only. That all five steps
+  // are on screen at 375px was checked in Chromium (see NEXT.md, 2026-12-30).
+  it("sets the step bar to wrap, not to scroll sideways (N6b)", () => {
     render(<DemoApp />);
     const nav = screen.getByRole("navigation", { name: "Steps" });
     expect(nav.className.split(/\s+/)).toContain("flex-wrap");

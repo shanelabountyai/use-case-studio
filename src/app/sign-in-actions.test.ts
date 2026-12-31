@@ -57,12 +57,21 @@ describe("emailSignIn (S1: the home page's email form)", () => {
     expect(keys).toEqual(["signin:203.0.113.7", "signin:203.0.113.7"]); // keyed by IP only, never by email
   });
 
-  it("does not sign in when the limiter itself fails", async () => {
+  it("fails closed when the limiter itself fails: no email, a plain error state, and no personal data in the log", async () => {
+    const logged: unknown[][] = [];
+    const log = vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => { logged.push(a); });
     const { db } = await import("@/db");
-    const insert = vi.spyOn(db, "insert").mockImplementationOnce(() => { throw new Error("db down"); });
-    await expect(emailSignIn(form("a@example.com"))).rejects.toThrow("db down");
+    // Drizzle's real message carries the query parameters, which include the IP-keyed bucket.
+    const insert = vi.spyOn(db, "insert").mockImplementationOnce(() => { throw new Error("Failed query: … params: signin:203.0.113.7,2026-12-30"); });
+    await expect(emailSignIn(form("a@example.com"))).rejects.toThrow("REDIRECT /?error=signin-unavailable");
     expect(signIn).not.toHaveBeenCalled();
-    insert.mockRestore();
+    expect(logged).toHaveLength(1);
+    const line = logged[0].map(String).join(" ");
+    expect(line).toContain("rate-limit");
+    expect(line).not.toContain("203.0.113.7");
+    expect(line).not.toContain("a@example.com");
+    expect(line).not.toContain("Failed query");
+    insert.mockRestore(); log.mockRestore();
   });
 });
 

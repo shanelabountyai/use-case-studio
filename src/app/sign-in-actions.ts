@@ -13,11 +13,23 @@ import { hit, clientIp, LIMITS } from "@/lib/rate-limit";
    the same per-IP bucket as the route handler (`signin:<ip>`): the two paths
    share one allowance instead of getting one each. The check runs before
    signIn() and is keyed by IP only, so the answer never depends on the address
-   typed and says nothing about whether an account exists. If the limiter itself
-   fails, the error propagates and no email is sent. */
+   typed and says nothing about whether an account exists.
+
+   If the limiter itself fails (database unreachable, table missing) this path
+   fails closed: no email is sent and the visitor is told sign-in is unavailable.
+   The log line is fixed text plus the error class; the error message is left out
+   because it can carry the query parameters, which hold the IP. redirect() stays
+   outside the try so its NEXT_REDIRECT is never swallowed. */
 export async function emailSignIn(formData: FormData) {
   const ip = clientIp({ headers: await headers() });
-  if (!(await hit(`signin:${ip}`, LIMITS.signInPerIp))) redirect("/?error=too-many");
+  let ok: boolean;
+  try {
+    ok = await hit(`signin:${ip}`, LIMITS.signInPerIp);
+  } catch (err) {
+    console.error("[rate-limit] sign-in limiter failed; email sign-in refused.", err instanceof Error ? err.name : "unknown");
+    redirect("/?error=signin-unavailable");
+  }
+  if (!ok) redirect("/?error=too-many");
   await signIn("resend", { email: formData.get("email"), redirectTo: "/studio" });
 }
 
